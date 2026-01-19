@@ -1,0 +1,36 @@
+services:
+  siliconmt5:
+    build: .
+    platform: linux/amd64
+    container_name: siliconmt5
+    environment:
+      - MT5_HOST=0.0.0.0
+      - VNC_PWD=123456
+      - TZ=Europe/Istanbul
+      - WINEDEBUG=-all
+      # MT5 Auto-login credentials (optional)
+      - MT5_LOGIN=${MT5_LOGIN:-}
+      - MT5_PASSWORD=${MT5_PASSWORD:-}
+      - MT5_SERVER=${MT5_SERVER:-}
+    ports:
+      - 5901:5901
+      - 6081:6081
+      - 8001:8001
+    restart: "no"
+    init: true
+    stdin_open: true
+    tty: true
+    cap_add:
+      - SYS_PTRACE
+    security_opt:
+      - seccomp:unconfined
+    volumes:
+      # Persist entire Wine prefix (includes MT5, registry, pip packages, etc.)
+      - wineprefix:/opt/wineprefix
+      # Local folders for your EA files
+      - ./mt5-files/Experts:/opt/wineprefix/drive_c/Program Files/MetaTrader 5/MQL5/Experts
+      - ./mt5-files/Indicators:/opt/wineprefix/drive_c/Program Files/MetaTrader 5/MQL5/Indicators
+      - ./mt5-files/Scripts:/opt/wineprefix/drive_c/Program Files/MetaTrader 5/MQL5/Scripts
+
+volumes:
+  wineprefix:
