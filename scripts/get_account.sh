@@ -32,13 +32,18 @@ ensure_colima() {
     # colima start is idempotent - just suppress the "already running" warning
     log "Ensuring colima is running..."
     if [ "$VERBOSE" = true ]; then
-        colima start --arch x86_64 --vm-type=qemu --cpu 4 --memory 8 2>&1 || true
+        colima start --arch x86_64 --vm-type vz --vz-rosetta --cpu 4 --memory 8 2>&1 || true
     else
-        colima start --arch x86_64 --vm-type=qemu --cpu 4 --memory 8 >/dev/null 2>&1 || true
+        colima start --arch x86_64 --vm-type vz --vz-rosetta --cpu 4 --memory 8 >/dev/null 2>&1 || true
     fi
 }
 
 ensure_colima
+
+# Save original docker context and switch to colima
+ORIGINAL_CONTEXT=$(docker context show 2>/dev/null || echo "default")
+log "Switching to colima docker context (was: $ORIGINAL_CONTEXT)..."
+docker context use colima >/dev/null 2>&1
 
 # Track if we started the container (so we know to stop it)
 STARTED_CONTAINER=false
@@ -48,6 +53,11 @@ cleanup() {
         log "Stopping MT5 container..."
         cd "$DOCKER_DIR"
         docker compose down >/dev/null 2>&1
+    fi
+    # Restore original docker context
+    if [ -n "$ORIGINAL_CONTEXT" ] && [ "$ORIGINAL_CONTEXT" != "colima" ]; then
+        log "Restoring docker context to $ORIGINAL_CONTEXT..."
+        docker context use "$ORIGINAL_CONTEXT" >/dev/null 2>&1
     fi
 }
 
@@ -64,7 +74,11 @@ if ! container_running; then
     STARTED_CONTAINER=true
     log "Starting MT5 container..."
     cd "$DOCKER_DIR"
-    docker compose up -d >/dev/null 2>&1
+    if [ "$VERBOSE" = true ]; then
+        docker compose up -d
+    else
+        docker compose up -d >/dev/null 2>&1
+    fi
 
     # Wait for MT5 to fully initialize (not just port open)
     log "Waiting for MT5 to initialize (this takes ~45 seconds)..."

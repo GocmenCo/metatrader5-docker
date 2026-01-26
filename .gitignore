@@ -1,10 +1,17 @@
 # Python virtual environment
 .venv/
 
+# Python
+*.egg-info/
+
+# MacOS
+.DS_Store
+
 # Environment variables
 docker/.env
 .env
 
 # Everything in mt5-files folder, except the .gitkeep
-docker/mt5-files/**/*.*
-docker/mt5-files/**/!(*.gitkeep)
+docker/mt5-files/*
+!docker/mt5-files/**/
+!docker/mt5-files/**/.gitkeep
